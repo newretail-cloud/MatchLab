@@ -1,0 +1,43 @@
+name: Build desktop applications
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install dependencies
+        run: python -m pip install 'numpy>=1.26,<3' 'matplotlib>=3.8,<4' 'pyinstaller>=6.10,<7'
+      - name: Build executable
+        run: python -m PyInstaller --noconfirm --clean --windowed --onefile --name PFE_Analysis --hidden-import matplotlib.backends.backend_tkagg pfe_gui.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PFE-Windows-x64
+          path: dist/PFE_Analysis.exe
+          if-no-files-found: error
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install 'numpy>=1.26,<3' 'matplotlib>=3.8,<4' 'pyinstaller>=6.10,<7'
+      - name: Build application
+        run: python -m PyInstaller --noconfirm --clean --windowed --onedir --name PFE_Analysis --osx-bundle-identifier org.pfe.analysis --hidden-import matplotlib.backends.backend_tkagg pfe_gui.py
+      - name: Archive application
+        run: ditto -c -k --sequesterRsrc --keepParent dist/PFE_Analysis.app PFE-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PFE-macOS
+          path: PFE-macOS.zip
+          if-no-files-found: error
